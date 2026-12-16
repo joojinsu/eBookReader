@@ -1,0 +1,6 @@
+{
+  "name": "서재 — E-Book 리더",
+  "description": "텍스트 하이라이트, 문구 메모, 주간·종이·세피아·야간 테마와 글꼴 맞춤 설정을 지원하는 미니멀 전자책 리더기",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

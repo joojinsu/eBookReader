@@ -1,0 +1,408 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-sans: 'Inter', 'Noto Sans KR', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-serif: 'Newsreader', 'Noto Serif KR', 'Gowun Batang', Georgia, serif;
+  --font-batang: 'Gowun Batang', 'Noto Serif KR', 'KoPubBatang', 'AppleMyungjo', Georgia, serif;
+  --font-dodum: 'Gowun Dodum', 'Noto Sans KR', 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+  --font-classic: 'Newsreader', 'Noto Serif KR', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Default Library / Archival Gallery Surface */
+  --lib-bg: #FBFBF9;
+  --lib-surface: #FFFFFF;
+  --lib-surface-subtle: #F3F2EE;
+  --lib-border: #E6E4DF;
+  --lib-ink: #1A1918;
+  --lib-ink-muted: #6E6A65;
+  --lib-accent: #1E4D3B;
+  --lib-accent-hover: #163A2C;
+
+  /* Reader Theme Defaults (Paper) */
+  --reader-bg: #F7F5F0;
+  --reader-surface: #FFFFFF;
+  --reader-surface-muted: #EFECE5;
+  --reader-border: #E4E0D6;
+  --reader-ink: #22201E;
+  --reader-ink-muted: #6C675F;
+  --reader-accent: #1E4D3B;
+
+  /* Highlight palette (Light / Paper) */
+  --hl-amber-bg: rgba(245, 194, 66, 0.34);
+  --hl-amber-border: #D99B06;
+  --hl-sage-bg: rgba(114, 184, 137, 0.32);
+  --hl-sage-border: #2F7D4E;
+  --hl-sky-bg: rgba(110, 174, 232, 0.3);
+  --hl-sky-border: #296BA8;
+  --hl-rose-bg: rgba(235, 146, 162, 0.34);
+  --hl-rose-border: #C44662;
+}
+
+.reader-theme-light {
+  --reader-bg: #FFFFFF;
+  --reader-surface: #FAFAFA;
+  --reader-surface-muted: #F2F2F0;
+  --reader-border: #E5E5E2;
+  --reader-ink: #18181B;
+  --reader-ink-muted: #66666E;
+  --reader-accent: #1E4D3B;
+}
+
+.reader-theme-paper {
+  --reader-bg: #F7F5F0;
+  --reader-surface: #FCFBF8;
+  --reader-surface-muted: #ECE9E0;
+  --reader-border: #E2DDD2;
+  --reader-ink: #22201E;
+  --reader-ink-muted: #6B655C;
+  --reader-accent: #1E4D3B;
+}
+
+.reader-theme-sepia {
+  --reader-bg: #EFE7D6;
+  --reader-surface: #F6F0E3;
+  --reader-surface-muted: #E4D9C3;
+  --reader-border: #D8CAB0;
+  --reader-ink: #362B1F;
+  --reader-ink-muted: #705F4B;
+  --reader-accent: #7A3E1D;
+
+  --hl-amber-bg: rgba(217, 155, 6, 0.28);
+  --hl-sage-bg: rgba(74, 148, 102, 0.26);
+  --hl-sky-bg: rgba(65, 134, 196, 0.24);
+  --hl-rose-bg: rgba(204, 98, 118, 0.26);
+}
+
+.reader-theme-dark {
+  --reader-bg: #141517;
+  --reader-surface: #1C1E22;
+  --reader-surface-muted: #25282E;
+  --reader-border: #2F333B;
+  --reader-ink: #E6E4DF;
+  --reader-ink-muted: #9A9EA8;
+  --reader-accent: #6BBF9B;
+
+  --hl-amber-bg: rgba(235, 179, 44, 0.28);
+  --hl-amber-border: #F2C14E;
+  --hl-sage-bg: rgba(94, 184, 128, 0.26);
+  --hl-sage-border: #76CF97;
+  --hl-sky-bg: rgba(92, 166, 232, 0.28);
+  --hl-sky-border: #78B9F2;
+  --hl-rose-bg: rgba(230, 120, 142, 0.28);
+  --hl-rose-border: #EF8EA1;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: var(--lib-bg);
+  color: var(--lib-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark body {
+  background-color: #141517;
+  color: #E6E4DF;
+}
+
+.font-editorial-serif {
+  font-family: var(--font-serif);
+}
+
+.font-reader-batang {
+  font-family: var(--font-batang);
+}
+
+.font-reader-dodum {
+  font-family: var(--font-dodum);
+}
+
+.font-reader-classic {
+  font-family: var(--font-classic);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.highlight-mark {
+  border-radius: 3px;
+  padding: 0.06em 0.1em;
+  cursor: pointer;
+  transition: filter 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.highlight-mark:hover {
+  filter: brightness(0.95);
+}
+
+.reader-theme-dark .highlight-mark:hover {
+  filter: brightness(1.16);
+}
+
+.highlight-amber {
+  background-color: var(--hl-amber-bg);
+}
+
+.highlight-sage {
+  background-color: var(--hl-sage-bg);
+}
+
+.highlight-sky {
+  background-color: var(--hl-sky-bg);
+}
+
+.highlight-rose {
+  background-color: var(--hl-rose-bg);
+}
+
+.highlight-has-note {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+.highlight-amber.highlight-has-note {
+  text-decoration-color: var(--hl-amber-border);
+}
+
+.highlight-sage.highlight-has-note {
+  text-decoration-color: var(--hl-sage-border);
+}
+
+.highlight-sky.highlight-has-note {
+  text-decoration-color: var(--hl-sky-border);
+}
+
+.highlight-rose.highlight-has-note {
+  text-decoration-color: var(--hl-rose-border);
+}
+
+/* Underline-only annotation style (text reflow mode) */
+.highlight-style-underline {
+  background-color: transparent !important;
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2.2px;
+}
+
+.highlight-style-underline.highlight-amber {
+  text-decoration-color: var(--hl-amber-border);
+}
+.highlight-style-underline.highlight-sage {
+  text-decoration-color: var(--hl-sage-border);
+}
+.highlight-style-underline.highlight-sky {
+  text-decoration-color: var(--hl-sky-border);
+}
+.highlight-style-underline.highlight-rose {
+  text-decoration-color: var(--hl-rose-border);
+}
+
+/* Important annotation style (wash + crisp bottom border) */
+.highlight-style-important {
+  border-bottom: 2px solid var(--hl-rose-border);
+  font-weight: 500;
+}
+
+.highlight-style-important.highlight-amber {
+  border-bottom-color: var(--hl-amber-border);
+}
+.highlight-style-important.highlight-sage {
+  border-bottom-color: var(--hl-sage-border);
+}
+.highlight-style-important.highlight-sky {
+  border-bottom-color: var(--hl-sky-border);
+}
+
+/* Transparent selectable text overlay for original PDF pages */
+.pdf-text-layer {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  line-height: 1;
+}
+
+.pdf-text-layer span {
+  position: absolute;
+  white-space: pre;
+  color: transparent;
+  transform-origin: 0% 0%;
+}
+
+.pdf-text-layer span::selection {
+  background: rgba(30, 77, 59, 0.24);
+  color: transparent;
+}
+
+.reader-theme-dark .pdf-text-layer span::selection {
+  background: rgba(107, 191, 155, 0.34);
+  color: transparent;
+}
+
+.search-match-mark {
+  border-radius: 3px;
+  padding: 0.04em 0.14em;
+  background-color: rgba(245, 194, 66, 0.38);
+  color: inherit;
+  box-shadow: inset 0 0 0 1px rgba(217, 155, 6, 0.45);
+  font-weight: 500;
+}
+
+.search-match-active {
+  background-color: rgba(245, 158, 11, 0.62) !important;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.72) !important;
+  font-weight: 600;
+}
+
+.reader-theme-sepia .search-match-mark {
+  background-color: rgba(217, 155, 6, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(160, 100, 14, 0.5);
+}
+
+.reader-theme-sepia .search-match-active {
+  background-color: rgba(217, 119, 6, 0.58) !important;
+  box-shadow: 0 0 0 2px rgba(122, 62, 29, 0.8) !important;
+}
+
+.reader-theme-dark .search-match-mark {
+  background-color: rgba(245, 194, 66, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(245, 194, 66, 0.55);
+}
+
+.reader-theme-dark .search-match-active {
+  background-color: rgba(245, 158, 11, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.9) !important;
+}
+
+/* Custom subtle range input for reader controls */
+input[type='range'].reader-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--reader-border);
+  outline: none;
+}
+
+input[type='range'].reader-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--reader-accent);
+  cursor: pointer;
+  border: 2px solid var(--reader-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+input[type='range'].reader-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--reader-accent);
+  cursor: pointer;
+  border: 2px solid var(--reader-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* Editorial rich-text styles inside ReaderNotepadPopup */
+.notepad-richtext h1,
+.notepad-richtext h2 {
+  font-family: var(--font-serif);
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0.6em 0 0.35em;
+}
+
+.notepad-richtext h3 {
+  font-family: var(--font-serif);
+  font-size: 1.12em;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0.55em 0 0.3em;
+}
+
+.notepad-richtext p {
+  margin: 0.25em 0;
+}
+
+.notepad-richtext ul {
+  list-style-type: disc;
+  padding-left: 1.35em;
+  margin: 0.35em 0;
+}
+
+.notepad-richtext ol {
+  list-style-type: decimal;
+  padding-left: 1.45em;
+  margin: 0.35em 0;
+}
+
+.notepad-richtext li {
+  margin: 0.15em 0;
+}
+
+.notepad-richtext blockquote {
+  margin: 0.6em 0;
+  padding: 0.55em 0.85em;
+  border: 1px solid var(--reader-border);
+  border-radius: 0.5rem;
+  background-color: var(--reader-surface-muted);
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.notepad-richtext hr {
+  border: 0;
+  border-top: 1px solid var(--reader-border);
+  margin: 0.85em 0;
+}
+
+.notepad-richtext [data-checklist='item'] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.25em 0;
+}
+
+.notepad-richtext [data-checklist='item'] input[type='checkbox'] {
+  margin-top: 0.32em;
+  width: 14px;
+  height: 14px;
+  accent-color: var(--reader-accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.notepad-richtext [data-checklist='item'][data-checked='true'] {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.notepad-richtext [data-note-location='true'] {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  color: var(--reader-accent);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -12,14 +12,15 @@ PDF · EPUB · TXT · Markdown 도서를 가져와 읽기 환경 맞춤 설정, 
 ### 서재 메인 화면
 ![서재 메인 화면 — 큐레이션 도서 및 폴더 관리](./docs/screenshots/01-library.png)
 
-### 리더 · 메모장 · 테마 설정
+### 리더 · PDF 뷰어 · 메모장 · 테마 설정
 
-| 종이 테마 본문 및 하이라이트·메모 | 야간 테마 및 플로팅 독서 메모장 |
+| 종이 테마 본문 및 하이라이트·메모 | 원본 PDF 뷰어 · 워터마크 제거 · OCR 도구 |
 | :---: | :---: |
-| ![리더 본문 — 종이 테마 및 하이라이트](./docs/screenshots/02-reader-paper.png) | ![리더 야간 테마 및 플로팅 메모장](./docs/screenshots/03-reader-dark-notepad.png) |
+| ![리더 본문 — 종이 테마 및 하이라이트](./docs/screenshots/02-reader-paper.png) | ![원본 PDF 뷰어 — 워터마크 제거 및 OCR 도구](./docs/screenshots/05-pdf-viewer.png) |
 
-### 보기 및 글꼴 설정 (세피아 테마)
-![보기 및 글꼴 설정 팝오버 — 4가지 테마와 서체·여백 조절](./docs/screenshots/04-reader-appearance.png)
+| 야간 테마 및 플로팅 독서 메모장 | 보기 및 글꼴 설정 (세피아 테마) |
+| :---: | :---: |
+| ![리더 야간 테마 및 플로팅 메모장](./docs/screenshots/03-reader-dark-notepad.png) | ![보기 및 글꼴 설정 팝오버 — 4가지 테마와 서체·여백 조절](./docs/screenshots/04-reader-appearance.png) |
 
 ---
 
@@ -215,7 +216,7 @@ e-book-reader/
 ├── README_LOCAL.md                     # 사용자용 로컬 실행 가이드
 ├── .env.example                        # 환경 변수 예시
 ├── docs/
-│   └── screenshots/                    # README 실행 미리보기 스크린샷 (4종)
+│   └── screenshots/                    # README 실행 미리보기 스크린샷 (5종)
 └── src/
     ├── main.tsx                        # React 애플리케이션 마운트 엔트리
     ├── index.css                       # 전역 스타일 및 읽기 테마 CSS 변수 정의

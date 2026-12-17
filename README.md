@@ -7,6 +7,22 @@ PDF · EPUB · TXT · Markdown 도서를 가져와 읽기 환경 맞춤 설정, 
 
 ---
 
+## 미리보기
+
+### 서재 메인 화면
+![서재 메인 화면 — 큐레이션 도서 및 폴더 관리](./docs/screenshots/01-library.png)
+
+### 리더 · 메모장 · 테마 설정
+
+| 종이 테마 본문 및 하이라이트·메모 | 야간 테마 및 플로팅 독서 메모장 |
+| :---: | :---: |
+| ![리더 본문 — 종이 테마 및 하이라이트](./docs/screenshots/02-reader-paper.png) | ![리더 야간 테마 및 플로팅 메모장](./docs/screenshots/03-reader-dark-notepad.png) |
+
+### 보기 및 글꼴 설정 (세피아 테마)
+![보기 및 글꼴 설정 팝오버 — 4가지 테마와 서체·여백 조절](./docs/screenshots/04-reader-appearance.png)
+
+---
+
 ## 주요 기능
 
 ### 1. 다양한 전자책 지원 및 가져오기
@@ -198,6 +214,8 @@ e-book-reader/
 ├── metadata.json                       # 앱 이름·설명·권한 메타데이터
 ├── README_LOCAL.md                     # 사용자용 로컬 실행 가이드
 ├── .env.example                        # 환경 변수 예시
+├── docs/
+│   └── screenshots/                    # README 실행 미리보기 스크린샷 (4종)
 └── src/
     ├── main.tsx                        # React 애플리케이션 마운트 엔트리
     ├── index.css                       # 전역 스타일 및 읽기 테마 CSS 변수 정의

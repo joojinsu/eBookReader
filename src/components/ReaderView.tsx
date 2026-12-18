@@ -15,6 +15,7 @@ import {
   Search,
   SlidersHorizontal,
   Star,
+  Volume2,
   X,
 } from 'lucide-react';
 import type {
@@ -55,6 +56,13 @@ import {
   splitTextBySearchQuery,
   type SearchMatch,
 } from '../utils/readerEngine';
+import {
+  buildBookTtsQueue,
+  buildSelectionTtsQueue,
+  type TtsQueueItem,
+  type TtsScope,
+} from '../utils/readerTts';
+import { useReaderTts } from '../utils/useReaderTts';
 import { loadPdfBlob } from '../utils/storage';
 import type { LocalStorageMode } from '../utils/localFolderSync';
 import { AppearancePopover } from './AppearancePopover';
@@ -62,6 +70,7 @@ import { HighlightPopover, type SelectionDraft } from './HighlightPopover';
 import { PdfPageCanvas } from './PdfPageCanvas';
 import { ReaderDrawer, type DrawerTab } from './ReaderDrawer';
 import { ReaderNotepadPopup } from './ReaderNotepadPopup';
+import { ReaderTtsBar } from './ReaderTtsBar';
 import { SearchDrawer } from './SearchDrawer';
 import { TextExportPopover } from './TextExportPopover';
 
@@ -270,6 +279,42 @@ export function ReaderView({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const latestBookRef = useRef<Book>(book);
   latestBookRef.current = book;
+  const chapterIndexRef = useRef(chapterIndex);
+  chapterIndexRef.current = chapterIndex;
+
+  const [ttsFollowTarget, setTtsFollowTarget] = useState<{
+    chapterIndex: number;
+    paragraphId: string | null;
+    token: number;
+  } | null>(null);
+
+  const handleTtsActiveItemChange = useCallback(
+    (item: TtsQueueItem) => {
+      if (item.chapterIndex !== chapterIndexRef.current) {
+        const clamped = Math.max(
+          0,
+          Math.min(latestBookRef.current.chapters.length - 1, item.chapterIndex)
+        );
+        setChapterIndex(clamped);
+        setPageIndex(0);
+        setScrollRatio(0);
+        setSelectionDraft(null);
+        setEditingHighlight(null);
+        setPdfJumpSignal((s) => s + 1);
+      }
+      setTtsFollowTarget({
+        chapterIndex: item.chapterIndex,
+        paragraphId: item.paragraphId,
+        token: Date.now(),
+      });
+    },
+    []
+  );
+
+  const tts = useReaderTts({
+    bookId: book.id,
+    onActiveItemChange: handleTtsActiveItemChange,
+  });
 
   const chapterIds = useMemo(() => book.chapters.map((c) => c.id), [book.chapters]);
   const ocrCompletedIndices = useMemo(
@@ -658,6 +703,27 @@ export function ReaderView({
     return () => window.clearTimeout(timer);
   }, [focusedParagraphId, chapterIndex, settings.layoutMode, pages, isPdfBook, pdfViewMode]);
 
+  // Follow actively spoken paragraph in reflowed mode (switch page in paginated, smooth scroll in scroll mode)
+  useEffect(() => {
+    if (!ttsFollowTarget || ttsFollowTarget.chapterIndex !== chapterIndex) return;
+    if (!ttsFollowTarget.paragraphId) return;
+    if (isPdfBook && pdfViewMode === 'original') return;
+
+    if (settings.layoutMode === 'paginated') {
+      const targetPage = pages.findIndex((pg) =>
+        pg.paragraphs.some((p) => p.id === ttsFollowTarget.paragraphId)
+      );
+      if (targetPage >= 0 && targetPage !== pageIndex) {
+        setPageIndex(targetPage);
+      }
+    } else {
+      const el = document.querySelector(`[data-paragraph-id="${ttsFollowTarget.paragraphId}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [ttsFollowTarget, chapterIndex, settings.layoutMode, pages, pageIndex, isPdfBook, pdfViewMode]);
+
   const goToChapter = useCallback(
     (nextIndex: number, targetParagraphId?: string, targetPageIndex = 0) => {
       const clamped = Math.max(0, Math.min(book.chapters.length - 1, nextIndex));
@@ -830,13 +896,16 @@ export function ReaderView({
     const startPara = startEl?.closest('[data-paragraph-content]') as HTMLElement | null;
     const endPara = endEl?.closest('[data-paragraph-content]') as HTMLElement | null;
 
-    if (!startPara || !endPara || startPara !== endPara) return;
+    if (!startPara || !endPara) return;
     const paragraphId = startPara.dataset.paragraphContent;
     if (!paragraphId) return;
 
+    const isMultiParagraph = startPara !== endPara;
     const startOffset = getCharacterOffsetWithin(startPara, range.startContainer, range.startOffset);
-    const endOffset = getCharacterOffsetWithin(startPara, range.endContainer, range.endOffset);
-    if (endOffset <= startOffset) return;
+    const endOffset = isMultiParagraph
+      ? startPara.textContent?.length ?? startOffset
+      : getCharacterOffsetWithin(startPara, range.endContainer, range.endOffset);
+    if (!isMultiParagraph && endOffset <= startOffset) return;
 
     const rect = range.getBoundingClientRect();
     const anchorTop = rect.top >= 204 ? rect.top - 128 : rect.bottom + 12;
@@ -846,10 +915,13 @@ export function ReaderView({
       paragraphId,
       startOffset,
       endOffset,
-      selectedText: startPara.textContent?.slice(startOffset, endOffset) ?? rawText,
+      selectedText: isMultiParagraph
+        ? rawText
+        : startPara.textContent?.slice(startOffset, endOffset) ?? rawText,
       anchorTop,
       anchorLeft: rect.left + rect.width / 2,
       openNoteImmediately: false,
+      isMultiParagraph,
     });
   };
 
@@ -885,6 +957,113 @@ export function ReaderView({
       ? pages[safePageIndex]?.paragraphs ?? []
       : chapter.paragraphs;
 
+  const handleStartBookReading = useCallback(
+    (
+      scopeOverride?: TtsScope,
+      startOverride?: { paragraphId?: string; startOffset?: number }
+    ) => {
+      const scope = scopeOverride ?? tts.settings.scope;
+      const isPaginatedReflow =
+        settings.layoutMode === 'paginated' && !(isPdfBook && pdfViewMode === 'original');
+      const visibleIds = isPaginatedReflow ? visibleParagraphs.map((p) => p.id) : undefined;
+
+      const { items } = buildBookTtsQueue(book, {
+        startChapterIndex: chapterIndex,
+        startParagraphId: startOverride?.paragraphId,
+        startOffset: startOverride?.startOffset,
+        scope,
+        visibleParagraphIds: visibleIds,
+      });
+
+      if (items.length === 0) {
+        tts.openWithError(
+          isPdfBook
+            ? '현재 페이지에 읽을 텍스트가 없습니다. 스캔 PDF라면 상단 OCR 도구로 텍스트를 먼저 인식해 주세요.'
+            : '현재 위치에서 읽어줄 텍스트를 찾지 못했습니다.'
+        );
+        return;
+      }
+
+      tts.startQueue(items, 'book', 0);
+    },
+    [book, chapterIndex, isPdfBook, pdfViewMode, settings.layoutMode, tts, visibleParagraphs]
+  );
+
+  const handleSpeakSelection = useCallback(
+    (text: string) => {
+      const targetChapterIdx =
+        selectionDraft?.pdfPageNumber && selectionDraft.pdfPageNumber >= 1
+          ? Math.min(book.chapters.length - 1, selectionDraft.pdfPageNumber - 1)
+          : chapterIndex;
+      const targetChapter = book.chapters[targetChapterIdx] ?? chapter;
+
+      const items = buildSelectionTtsQueue(text, {
+        chapterIndex: targetChapterIdx,
+        chapterId: targetChapter.id,
+        chapterTitle: targetChapter.title,
+        paragraphId: selectionDraft?.paragraphId ?? editingHighlight?.paragraphId ?? null,
+        pdfPageNumber: selectionDraft?.pdfPageNumber ?? editingHighlight?.pdfPageNumber,
+      });
+
+      window.getSelection()?.removeAllRanges();
+      setSelectionDraft(null);
+      setEditingHighlight(null);
+      setEditAnchor(null);
+
+      if (items.length === 0) {
+        tts.openWithError('선택한 영역에 읽을 텍스트가 없습니다.');
+        return;
+      }
+      tts.startQueue(items, 'selection', 0);
+    },
+    [book.chapters, chapter, chapterIndex, editingHighlight, selectionDraft, tts]
+  );
+
+  const handleSpeakFromSelectionDraft = useCallback(() => {
+    if (!selectionDraft) return;
+    const { paragraphId, startOffset } = selectionDraft;
+    window.getSelection()?.removeAllRanges();
+    setSelectionDraft(null);
+    handleStartBookReading(undefined, { paragraphId, startOffset });
+  }, [handleStartBookReading, selectionDraft]);
+
+  const handleHeaderTtsClick = useCallback(() => {
+    setAppearanceOpen(false);
+    setExportOpen(false);
+    if (!tts.isOpen) {
+      handleStartBookReading();
+      return;
+    }
+    if (tts.status === 'playing' || tts.status === 'paused' || tts.status === 'loading') {
+      tts.togglePlayPause();
+      return;
+    }
+    handleStartBookReading();
+  }, [handleStartBookReading, tts]);
+
+  const handleRestartTtsWithScope = useCallback(
+    (nextScope: TtsScope) => {
+      tts.updateSettings({ scope: nextScope });
+      const activeItem = tts.currentItem;
+      const startChapter = activeItem ? activeItem.chapterIndex : chapterIndex;
+      const startPara = activeItem?.paragraphId ?? undefined;
+      const isPaginatedReflow =
+        settings.layoutMode === 'paginated' && !(isPdfBook && pdfViewMode === 'original');
+      const visibleIds = isPaginatedReflow ? visibleParagraphs.map((p) => p.id) : undefined;
+
+      const { items } = buildBookTtsQueue(book, {
+        startChapterIndex: startChapter,
+        startParagraphId: startPara,
+        scope: nextScope,
+        visibleParagraphIds: visibleIds,
+      });
+      if (items.length > 0) {
+        tts.startQueue(items, 'book', 0);
+      }
+    },
+    [book, chapterIndex, isPdfBook, pdfViewMode, settings.layoutMode, tts, visibleParagraphs]
+  );
+
   const themeClass = `reader-theme-${settings.theme}`;
   const fontClass = FONT_CLASS_MAP[settings.fontFamily];
   const widthClass = WIDTH_CLASS_MAP[settings.columnWidth];
@@ -916,7 +1095,10 @@ export function ReaderView({
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={onBackToLibrary}
+            onClick={() => {
+              tts.close();
+              onBackToLibrary();
+            }}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
             style={{ color: 'var(--reader-ink)' }}
           >
@@ -1097,6 +1279,26 @@ export function ReaderView({
             {notes.length > 0 && (
               <span className="font-mono-tabular text-[11px] opacity-80">{notes.length}</span>
             )}
+          </button>
+
+          <button
+            type="button"
+            data-testid="toggle-tts-btn"
+            onClick={handleHeaderTtsClick}
+            aria-pressed={tts.isOpen && (tts.status === 'playing' || tts.status === 'loading')}
+            aria-label="현재 위치부터 책 읽어주기"
+            title="현재 위치부터 읽어주기 (드래그 선택 읽기도 지원)"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors whitespace-nowrap"
+            style={{
+              backgroundColor: tts.isOpen ? 'var(--reader-surface-muted)' : 'transparent',
+              color:
+                tts.isOpen && tts.status !== 'idle'
+                  ? 'var(--reader-accent)'
+                  : 'var(--reader-ink)',
+            }}
+          >
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">읽어주기</span>
           </button>
 
           <button
@@ -1731,6 +1933,15 @@ export function ReaderView({
                 const pHighlights = chapterHighlights.filter((h) => h.paragraphId === paragraph.id);
                 const segments = segmentParagraphWithHighlights(paragraph.text, pHighlights);
                 const isFocused = focusedParagraphId === paragraph.id;
+                const isTtsSpeaking =
+                  tts.isOpen &&
+                  (tts.status === 'playing' ||
+                    tts.status === 'loading' ||
+                    tts.status === 'paused') &&
+                  tts.currentItem?.chapterIndex === chapterIndex &&
+                  (tts.currentItem.paragraphIds
+                    ? tts.currentItem.paragraphIds.includes(paragraph.id)
+                    : tts.currentItem.paragraphId === paragraph.id);
 
                 const blockTypeClass =
                   paragraph.type === 'quote'
@@ -1745,13 +1956,15 @@ export function ReaderView({
                   <div
                     key={paragraph.id}
                     data-paragraph-id={paragraph.id}
+                    data-tts-speaking={isTtsSpeaking ? 'true' : undefined}
                     className={`group relative rounded-lg transition-colors duration-300 ${
                       isFocused ? 'ring-2 ring-offset-4' : ''
-                    }`}
+                    } ${isTtsSpeaking ? 'border-l-2 px-3 py-1.5 -mx-3' : ''}`}
                     style={
-                      isFocused
+                      isFocused || isTtsSpeaking
                         ? {
                             backgroundColor: 'var(--reader-surface-muted)',
+                            borderColor: isTtsSpeaking ? 'var(--reader-accent)' : undefined,
                           }
                         : undefined
                     }
@@ -2065,11 +2278,39 @@ export function ReaderView({
           setEditingHighlight(null);
           setEditAnchor(null);
         }}
+        onSpeakSelection={handleSpeakSelection}
+        onSpeakFromHere={
+          selectionDraft && !selectionDraft.pdfPageNumber ? handleSpeakFromSelectionDraft : undefined
+        }
         onClose={() => {
           setSelectionDraft(null);
           setEditingHighlight(null);
           setEditAnchor(null);
         }}
+      />
+
+      <ReaderTtsBar
+        open={tts.isOpen}
+        status={tts.status}
+        playMode={tts.playMode}
+        currentItem={tts.currentItem}
+        currentIndex={tts.currentIndex}
+        totalItems={tts.queue.length}
+        settings={tts.settings}
+        browserVoices={tts.browserVoices}
+        activeBrowserVoiceName={tts.activeBrowserVoiceName}
+        browserTtsSupported={tts.browserTtsSupported}
+        geminiAvailable={tts.geminiAvailable}
+        geminiVoices={tts.geminiVoices}
+        errorMessage={tts.errorMessage}
+        onTogglePlayPause={tts.togglePlayPause}
+        onPrev={tts.prev}
+        onNext={tts.next}
+        onStop={tts.stop}
+        onClose={tts.close}
+        onUpdateSettings={tts.updateSettings}
+        onSwitchToBrowserAndResume={tts.switchToBrowserAndResume}
+        onRestartWithScope={handleRestartTtsWithScope}
       />
 
       <SearchDrawer

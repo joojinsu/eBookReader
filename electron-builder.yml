@@ -1,0 +1,61 @@
+appId: com.seojae.ebookreader
+productName: SeoJae
+copyright: Copyright © 2026 SeoJae
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - local-http-server.mjs
+  - local-storage-store.mjs
+  - local-ocr-api.mjs
+  - local-tts-api.mjs
+  - build/icon.png
+  - build/icon.ico
+  - package.json
+  - "!electron/**/*.test.*"
+  - "!node_modules/**/*"
+
+win:
+  icon: build/icon.ico
+  executableName: SeoJae
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 서재
+  uninstallDisplayName: 서재 — E-Book 리더
+  artifactName: SeoJae-${version}-${arch}-Setup.${ext}
+
+portable:
+  artifactName: SeoJae-${version}-${arch}-Portable.${ext}
+
+# Future cross-platform expansion targets:
+# mac:
+#   icon: build/icon.png
+#   category: public.app-category.books
+#   target:
+#     - dmg
+#     - zip
+# linux:
+#   icon: build/icon.png
+#   category: Office
+#   target:
+#     - AppImage
+#     - deb

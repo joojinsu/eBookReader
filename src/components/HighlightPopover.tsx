@@ -4,9 +4,11 @@ import {
   Copy,
   Highlighter,
   MessageSquarePlus,
+  Play,
   Star,
   Trash2,
   Underline,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -30,6 +32,7 @@ export interface SelectionDraft {
   anchorTop: number;
   anchorLeft: number;
   openNoteImmediately?: boolean;
+  isMultiParagraph?: boolean;
   pdfPageNumber?: number;
   pdfRects?: PdfHighlightRect[];
 }
@@ -47,6 +50,8 @@ interface HighlightPopoverProps {
     closeAfter?: boolean
   ) => void;
   onDeleteHighlight: (id: string) => void;
+  onSpeakSelection?: (text: string) => void;
+  onSpeakFromHere?: () => void;
   onClose: () => void;
 }
 
@@ -59,6 +64,8 @@ export function HighlightPopover({
   onCreateHighlight,
   onUpdateHighlight,
   onDeleteHighlight,
+  onSpeakSelection,
+  onSpeakFromHere,
   onClose,
 }: HighlightPopoverProps) {
   const [selectedColor, setSelectedColor] = useState<HighlightColor>('amber');
@@ -167,9 +174,10 @@ export function HighlightPopover({
     left: draft?.anchorLeft ?? 320,
   };
 
+  const isMultiParagraph = Boolean(draft?.isMultiParagraph && !editingHighlight);
   const clampedLeft =
     typeof window !== 'undefined'
-      ? Math.max(16, Math.min(window.innerWidth - 384, pos.left - 184))
+      ? Math.max(16, Math.min(window.innerWidth - 420, pos.left - 202))
       : pos.left;
   const clampedTop =
     typeof window !== 'undefined'
@@ -231,9 +239,9 @@ export function HighlightPopover({
     <div
       ref={popoverRef}
       role="dialog"
-      aria-label={editingHighlight ? '표시 및 설명 편집' : '텍스트 복사, 밑줄, 중요표시 및 설명 추가'}
+      aria-label={editingHighlight ? '표시 및 설명 편집' : '텍스트 복사, 읽기, 밑줄, 중요표시 및 설명 추가'}
       data-testid="highlight-popover"
-      className="fixed z-50 w-[368px] max-w-[calc(100vw-2rem)] rounded-xl border p-3.5 shadow-2xl"
+      className="fixed z-50 w-[404px] max-w-[calc(100vw-2rem)] rounded-xl border p-3.5 shadow-2xl"
       style={{
         top: `${clampedTop}px`,
         left: `${clampedLeft}px`,
@@ -248,7 +256,84 @@ export function HighlightPopover({
         armSelectionCloseGuard();
       }}
     >
-      {/* Row 1: Primary Quick Actions (Copy, Highlight, Underline, Important, Note) */}
+      {isMultiParagraph ? (
+        <div>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="popover-copy-btn"
+                onClick={() => void handleCopy()}
+                aria-label="선택한 텍스트 복사"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors whitespace-nowrap"
+                style={{
+                  borderColor: copied ? 'var(--reader-accent)' : 'var(--reader-border)',
+                  backgroundColor: copied ? 'var(--reader-surface-muted)' : 'transparent',
+                  color: copied ? 'var(--reader-accent)' : 'var(--reader-ink)',
+                }}
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{copied ? '복사됨' : '복사'}</span>
+              </button>
+
+              {onSpeakSelection && (
+                <button
+                  type="button"
+                  data-testid="popover-speak-btn"
+                  onClick={() => onSpeakSelection(quote)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-white transition-opacity hover:opacity-90 whitespace-nowrap"
+                  style={{ backgroundColor: 'var(--reader-accent)' }}
+                >
+                  <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>선택 읽기</span>
+                </button>
+              )}
+
+              {onSpeakFromHere && (
+                <button
+                  type="button"
+                  data-testid="popover-speak-from-here-btn"
+                  onClick={onSpeakFromHere}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors whitespace-nowrap"
+                  style={{
+                    borderColor: 'var(--reader-border)',
+                    backgroundColor: 'var(--reader-surface-muted)',
+                    color: 'var(--reader-ink)',
+                  }}
+                >
+                  <Play className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>여기서부터 읽기</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="선택 도구 닫기"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-opacity hover:opacity-75"
+              style={{ color: 'var(--reader-ink-muted)' }}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <p
+            className="mt-2 line-clamp-2 rounded-md px-2.5 py-1.5 text-[11px] leading-relaxed"
+            style={{
+              backgroundColor: 'var(--reader-surface-muted)',
+              color: 'var(--reader-ink-muted)',
+            }}
+          >
+            여러 문단 선택됨 · 형광펜/밑줄은 한 문단 안에서 지정할 수 있습니다.
+          </p>
+        </div>
+      ) : (
+      <>
+      {/* Row 1: Primary Quick Actions (Copy, Speak, Highlight, Underline, Important) */}
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="표시 도구">
           <button
@@ -256,7 +341,7 @@ export function HighlightPopover({
             data-testid="popover-copy-btn"
             onClick={() => void handleCopy()}
             aria-label="선택한 텍스트 복사"
-            className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors whitespace-nowrap"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors whitespace-nowrap"
             style={{
               borderColor: copied ? 'var(--reader-accent)' : 'var(--reader-border)',
               backgroundColor: copied ? 'var(--reader-surface-muted)' : 'transparent',
@@ -270,6 +355,25 @@ export function HighlightPopover({
             )}
             <span>{copied ? '복사됨' : '복사'}</span>
           </button>
+
+          {onSpeakSelection && (
+            <button
+              type="button"
+              data-testid="popover-speak-btn"
+              onClick={() => onSpeakSelection(quote)}
+              aria-label="선택한 텍스트 읽어주기"
+              title="선택한 텍스트만 읽어주기"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors whitespace-nowrap"
+              style={{
+                borderColor: 'var(--reader-border)',
+                backgroundColor: 'transparent',
+                color: 'var(--reader-ink)',
+              }}
+            >
+              <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>읽기</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -376,6 +480,24 @@ export function HighlightPopover({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {!editingHighlight && !draft?.pdfPageNumber && onSpeakFromHere && (
+            <button
+              type="button"
+              data-testid="popover-speak-from-here-btn"
+              onClick={onSpeakFromHere}
+              title="이 위치부터 이어서 읽어주기"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors whitespace-nowrap"
+              style={{
+                borderColor: 'var(--reader-border)',
+                backgroundColor: 'transparent',
+                color: 'var(--reader-ink)',
+              }}
+            >
+              <Play className="h-3 w-3" aria-hidden="true" />
+              <span>여기서부터</span>
+            </button>
+          )}
+
           {!noteOpen && !editingHighlight && (
             <button
               type="button"
@@ -463,6 +585,8 @@ export function HighlightPopover({
             </button>
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );

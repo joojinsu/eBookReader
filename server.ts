@@ -9,6 +9,13 @@ import {
   extractJsonObjectFromText,
   resolveAntigravityCliConfig,
 } from './local-ocr-api.mjs';
+import {
+  classifyTtsError,
+  GEMINI_TTS_VOICES,
+  resolveLocalTtsConfig,
+  synthesizeGeminiSpeech,
+  validateTtsPayload,
+} from './local-tts-api.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -479,6 +486,47 @@ async function startServer() {
       res.json({ entries: Array.isArray(parsed.entries) ? parsed.entries : [] });
     } catch (err) {
       const classified = classifyGeminiError(err);
+      res.status(classified.status).json({ error: classified.message });
+    }
+  });
+
+  // Gemini TTS availability & synthesis endpoints
+  app.get('/api/tts/status', (_req, res) => {
+    const cfg = resolveLocalTtsConfig(__dirname);
+    res.json({
+      geminiAvailable: Boolean(cfg.apiKey),
+      model: cfg.model,
+      voices: GEMINI_TTS_VOICES,
+    });
+  });
+
+  app.post('/api/tts/synthesize', async (req, res) => {
+    const validated = validateTtsPayload(req.body);
+    if (!validated.ok) {
+      res.status(400).json({ error: validated.error });
+      return;
+    }
+
+    const cfg = resolveLocalTtsConfig(__dirname);
+    if (!cfg.apiKey) {
+      res.status(503).json({
+        error:
+          'GEMINI_API_KEY가 설정되지 않았습니다. .env에 키를 입력하거나 OS 내장 음성을 사용해 주세요.',
+      });
+      return;
+    }
+
+    try {
+      const result = await synthesizeGeminiSpeech({
+        apiKey: cfg.apiKey,
+        model: cfg.model,
+        text: validated.text,
+        voiceName: validated.voiceName,
+        languageCode: validated.languageCode,
+      });
+      res.json(result);
+    } catch (err) {
+      const classified = classifyTtsError(err);
       res.status(classified.status).json({ error: classified.message });
     }
   });

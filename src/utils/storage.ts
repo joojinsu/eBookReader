@@ -10,6 +10,7 @@ import {
   type TocEntry,
 } from '../types/ebook';
 import type { PopupRect } from './bookNotepad';
+import { DEFAULT_TTS_SETTINGS, type TtsSettings } from './readerTts';
 import {
   deleteFolderBook,
   isLocalFolderActive,
@@ -35,6 +36,7 @@ const KEYS = {
   BOOK_TOC_OVERRIDES: 'seojae_book_toc_overrides_v1',
   BOOK_NOTES: 'seojae_book_notes_v1',
   NOTEPAD_LAYOUT: 'seojae_notepad_layout_v1',
+  TTS_SETTINGS: 'seojae_tts_settings_v1',
 } as const;
 
 const IDB_NAME = 'seojae_library_db';
@@ -76,6 +78,26 @@ export function loadReaderSettings(): ReaderSettings {
 
 export function saveReaderSettings(settings: ReaderSettings): void {
   safeSetStorage(KEYS.SETTINGS, JSON.stringify(settings));
+}
+
+export function loadTtsSettings(): TtsSettings {
+  if (typeof window === 'undefined') return DEFAULT_TTS_SETTINGS;
+  const saved = safeParse<Partial<TtsSettings>>(safeGetStorage(KEYS.TTS_SETTINGS), {});
+  const rawRate = typeof saved.rate === 'number' && Number.isFinite(saved.rate) ? saved.rate : 1.0;
+  return {
+    engine: saved.engine === 'gemini' ? 'gemini' : 'browser',
+    rate: Math.max(0.5, Math.min(2.5, Number(rawRate.toFixed(2)))),
+    browserVoiceUri: typeof saved.browserVoiceUri === 'string' ? saved.browserVoiceUri : '',
+    geminiVoice:
+      typeof saved.geminiVoice === 'string' && saved.geminiVoice.trim().length > 0
+        ? saved.geminiVoice
+        : DEFAULT_TTS_SETTINGS.geminiVoice,
+    scope: saved.scope === 'current' ? 'current' : 'continuous',
+  };
+}
+
+export function saveTtsSettings(settings: TtsSettings): void {
+  safeSetStorage(KEYS.TTS_SETTINGS, JSON.stringify(settings));
 }
 
 export function loadProgressMap(

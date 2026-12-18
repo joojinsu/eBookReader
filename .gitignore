@@ -9,3 +9,4 @@ coverage/
 dist-standalone/
 library-data/
 .aistudio/
+release/

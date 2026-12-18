@@ -9,12 +9,10 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createLocalDiskStore, handleLocalStorageApi } from './local-storage-store.mjs';
+import { startLocalAppServer } from './local-http-server.mjs';
 import {
-  handleLocalOcrApi,
   OCR_MODEL,
   resolveAntigravityCliConfig,
   resolveLocalGeminiConfig,
@@ -35,30 +33,6 @@ const shouldOpen = !args.includes('--no-open');
 const rebuildFlag = args.includes('--rebuild');
 const portArg = args.find((a) => a.startsWith('--port='));
 const startPort = portArg ? Number(portArg.split('=')[1]) || 4173 : 4173;
-
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.cjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm',
-  '.pdf': 'application/pdf',
-  '.epub': 'application/epub+zip',
-  '.bcmap': 'application/octet-stream',
-  '.pfb': 'application/octet-stream',
-};
 
 function runNpm(npmArgs) {
   const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -111,84 +85,17 @@ function openBrowser(url) {
   }
 }
 
-function createStaticServer(mode, diskStore) {
-  const standaloneHtml = mode === 'standalone' ? fs.readFileSync(STANDALONE_FILE) : null;
+const serveMode = resolveServeMode();
 
-  return http.createServer(async (req, res) => {
-    if (req.url && req.url.startsWith('/api/local-storage')) {
-      const handled = await handleLocalStorageApi(req, res, diskStore);
-      if (handled) return;
-    }
-
-    if (req.url && req.url.startsWith('/api/ocr')) {
-      const handled = await handleLocalOcrApi(req, res, __dirname);
-      if (handled) return;
-    }
-
-    if (mode === 'standalone' && standaloneHtml) {
-      res.writeHead(200, {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-cache',
-      });
-      res.end(standaloneHtml);
-      return;
-    }
-
-    const rawUrl = (req.url || '/').split('?')[0];
-    let decodedPath;
-    try {
-      decodedPath = decodeURIComponent(rawUrl);
-    } catch {
-      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Bad Request');
-      return;
-    }
-
-    const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
-    const candidatePath = path.resolve(DIST_DIR, relativePath);
-
-    // Prevent path traversal outside dist/
-    if (!candidatePath.startsWith(DIST_DIR)) {
-      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Forbidden');
-      return;
-    }
-
-    const filePath =
-      fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()
-        ? candidatePath
-        : DIST_INDEX;
-
-    const ext = path.extname(filePath).toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-
-    fs.readFile(filePath, (err, content) => {
-      if (err) {
-        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Internal Server Error');
-        return;
-      }
-      res.writeHead(200, {
-        'Content-Type': contentType,
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
-      });
-      res.end(content);
-    });
-  });
-}
-
-function listenWithFallback(server, port, remainingAttempts = 15) {
-  server.once('error', (err) => {
-    if (err && err.code === 'EADDRINUSE' && remainingAttempts > 0) {
-      listenWithFallback(server, port + 1, remainingAttempts - 1);
-      return;
-    }
-    console.error('[서재] 로컬 서버 시작 중 오류:', err);
-    process.exit(1);
-  });
-
-  server.listen(port, '127.0.0.1', () => {
-    const url = `http://127.0.0.1:${port}`;
+startLocalAppServer({
+  mode: serveMode,
+  distDir: DIST_DIR,
+  standaloneFile: STANDALONE_FILE,
+  dataDir: DATA_DIR,
+  envDir: __dirname,
+  startPort,
+})
+  .then(({ url }) => {
     const ocrConfig = resolveLocalGeminiConfig(__dirname);
     const agyConfig = resolveAntigravityCliConfig(__dirname);
     console.log('\n================================================');
@@ -212,11 +119,8 @@ function listenWithFallback(server, port, remainingAttempts = 15) {
     console.log('  종료하려면 이 창을 닫거나 Ctrl+C를 누르세요.');
     console.log('================================================\n');
     openBrowser(url);
+  })
+  .catch((err) => {
+    console.error('[서재] 로컬 서버 시작 중 오류:', err);
+    process.exit(1);
   });
-}
-
-const serveMode = resolveServeMode();
-const diskStore = createLocalDiskStore(DATA_DIR);
-diskStore.getStatus();
-const server = createStaticServer(serveMode, diskStore);
-listenWithFallback(server, startPort);

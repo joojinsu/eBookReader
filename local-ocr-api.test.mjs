@@ -123,9 +123,9 @@ test('handleLocalOcrApi enforces explicit provider selection and runs configured
   delete process.env.ANTIGRAVITY_MODEL;
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'seojae-ocr-http-'));
-  const mockCliPath = path.join(tmpDir, 'mock-agy.mjs');
+  const mockMjsPath = path.join(tmpDir, 'mock-agy.mjs');
   fs.writeFileSync(
-    mockCliPath,
+    mockMjsPath,
     `#!${process.execPath}
 import fs from 'node:fs';
 const args = process.argv.slice(2);
@@ -161,6 +161,12 @@ if (prompt.includes('entries')) {
 `,
     { mode: 0o755 }
   );
+
+  let mockCliPath = mockMjsPath;
+  if (process.platform === 'win32') {
+    mockCliPath = path.join(tmpDir, 'mock-agy.cmd');
+    fs.writeFileSync(mockCliPath, `@echo off\r\n"${process.execPath}" "${mockMjsPath}" %*\r\n`, 'utf-8');
+  }
 
   const server = http.createServer(async (req, res) => {
     const handled = await handleLocalOcrApi(req, res, tmpDir);
